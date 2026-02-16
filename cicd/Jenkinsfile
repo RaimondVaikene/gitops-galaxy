@@ -144,20 +144,23 @@ pipeline {
       }
     }
 
-    stage('Update Git Repository') {
-      steps {
-        container('git') {
-          echo "📝 Committing manifest changes to Git..."
+   stage('Update Git Repository') {
+     steps {
+    container('git') {
+      echo "📝 Committing manifest changes to Git..."
+      
+      withCredentials([usernamePassword(
+        credentialsId: 'gitea-creds',
+        usernameVariable: 'GIT_USER',
+        passwordVariable: 'GIT_PASS'
+      )]) {
+        sh """
+          # Fix Git ownership issue
+          git config --global --add safe.directory /home/jenkins/agent/workspace/gitops-galaxy
           
-          withCredentials([usernamePassword(
-            credentialsId: 'gitea-creds',
-            usernameVariable: 'GIT_USER',
-            passwordVariable: 'GIT_PASS'
-          )]) {
-            sh """
-              # Configure Git
-              git config --global user.email "jenkins@gitops-galaxy.local"
-              git config --global user.name "Jenkins CI"
+          # Configure Git
+          git config --global user.email "jenkins@gitops-galaxy.local"
+          git config --global user.name "Jenkins CI"
               
               # Add manifests
               git add manifests/
