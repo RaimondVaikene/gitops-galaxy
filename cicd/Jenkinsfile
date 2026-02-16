@@ -145,7 +145,7 @@ pipeline {
     }
 
    stage('Update Git Repository') {
-     steps {
+  steps {
     container('git') {
       echo "📝 Committing manifest changes to Git..."
       
@@ -161,33 +161,32 @@ pipeline {
           # Configure Git
           git config --global user.email "jenkins@gitops-galaxy.local"
           git config --global user.name "Jenkins CI"
-              
-              # Add manifests
-              git add manifests/
-              
-              # Check if there are changes
-              if git diff --staged --quiet; then
-                echo "No changes to commit"
-              else
-                # Commit changes
-                git commit -m "build: update images to version ${VERSION}
-                
-                - Backend: ${BACKEND_IMAGE}
-                - Frontend: ${FRONTEND_IMAGE}
-                
-                Automated commit by Jenkins build #${BUILD_NUMBER}"
-                
-                # Push to Git
-                git push https://${GIT_USER}:${GIT_PASS}@gitea.kood.tech/raimondvaikene/gitops-galaxy.git HEAD:${GIT_BRANCH}
-                
-                echo "✅ Changes pushed to Git"
-              fi
-            """
-          }
-        }
+          
+          # Add manifests
+          git add manifests/
+          
+          # Check if there are changes
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            # Commit changes with [skip ci]
+            git commit -m "[skip ci] build: update images to version ${VERSION}
+            
+            - Backend: ${BACKEND_IMAGE}
+            - Frontend: ${FRONTEND_IMAGE}
+            
+            Automated commit by Jenkins build #${BUILD_NUMBER}"
+            
+            # Push to Git
+            git push https://${GIT_USER}:${GIT_PASS}@gitea.kood.tech/raimondvaikene/gitops-galaxy.git HEAD:${GIT_BRANCH}
+            
+            echo "✅ Changes pushed to Git"
+          fi
+        """
       }
     }
-
+  }
+}
     stage('Trigger ArgoCD Sync') {
       steps {
         container('helm') {
