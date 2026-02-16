@@ -26,7 +26,7 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: "raimondvaikene/k8s-frontend:16"
+        image: "raimondvaikene/k8s-frontend:17"
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 5000
