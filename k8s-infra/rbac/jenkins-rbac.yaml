@@ -1,29 +1,39 @@
 ---
-# ServiceAccount for Jenkins in app-space namespace
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: jenkins-admin
   namespace: app-space
-
 ---
-# Role for Jenkins - Limited permissions for GitOps workflow
-# Jenkins does NOT need kubectl apply permissions anymore!
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: jenkins-role
   namespace: app-space
 rules:
-  # Jenkins only needs to read cluster info for verification
-  # All deployment is done by ArgoCD now
+  # Full pod access for Kubernetes plugin to create build pods
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - pods/exec
+      - pods/log
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   
   # Read-only access to verify deployments
   - apiGroups:
       - ""
     resources:
-      - pods
       - services
+      - configmaps
+      - secrets
     verbs:
       - get
       - list
@@ -37,9 +47,7 @@ rules:
       - get
       - list
       - watch
-
 ---
-# RoleBinding for Jenkins
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
