@@ -1,0 +1,97 @@
+---
+# RBAC for ArgoCD Image Updater
+
+# Grant image-updater user permissions to read and update applications
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+data:
+  # Policy for image-updater user
+  policy.csv: |
+    # Image Updater permissions
+    p, role:image-updater, applications, get, */*, allow
+    p, role:image-updater, applications, update, */*, allow
+    p, role:image-updater, applications, sync, */*, allow
+    
+    # Grant image-updater account the role
+    g, image-updater, role:image-updater
+    
+    # Default admin permissions (keep existing)
+    p, role:admin, *, *, *, allow
+    g, admin, role:admin
+
+  # Default role for new users
+  policy.default: role:readonly
+
+---
+# ServiceAccount for Image Updater (if needed for enhanced security)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argocd-image-updater
+  namespace: argocd
+
+---
+# Role for Image Updater to manage Applications
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argocd-image-updater
+  namespace: argocd
+rules:
+  # Read Applications
+  - apiGroups:
+      - argoproj.io
+    resources:
+      - applications
+    verbs:
+      - get
+      - list
+      - watch
+  
+  # Update Applications
+  - apiGroups:
+      - argoproj.io
+    resources:
+      - applications
+    verbs:
+      - update
+      - patch
+  
+  # Read Secrets (for Git credentials)
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    resourceNames:
+      - git-creds
+      - argocd-image-updater-secret
+    verbs:
+      - get
+  
+  # Read ConfigMaps
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+
+---
+# RoleBinding for Image Updater
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argocd-image-updater
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argocd-image-updater
+subjects:
+  - kind: ServiceAccount
+    name: argocd-image-updater
+    namespace: argocd

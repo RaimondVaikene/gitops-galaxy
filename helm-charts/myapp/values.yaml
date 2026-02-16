@@ -1,0 +1,88 @@
+
+# Global settings
+global:
+  namespace: app-space
+
+# Backend configuration
+backend:
+  enabled: true
+  replicaCount: 1
+  
+  image:
+    repository: raimondvaikene/k8s-backend
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 3000
+    targetPort: 3000
+    name: api-port
+  
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  
+  # Database configuration
+  database:
+    enabled: true
+    host: postgresql
+    port: 5432
+    name: myapp
+    # Credentials stored in Secret
+  
+  env:
+    - name: NODE_ENV
+      value: "production"
+    - name: PORT
+      value: "3000"
+
+# Frontend configuration
+frontend:
+  enabled: true
+  replicaCount: 2
+  
+  image:
+    repository: raimondvaikene/k8s-frontend
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 5000
+    targetPort: 5000
+    name: web-port
+  
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: nginx
+  host: myapp.local
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  paths:
+    - path: /
+      pathType: Prefix
+      backend: frontend
+    - path: /api
+      pathType: Prefix
+      backend: backend
+
+# ConfigMap for application configuration
+configMap:
+  enabled: true
+  data:
+    APP_NAME: "MyApp"
+    LOG_LEVEL: "info"

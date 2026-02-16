@@ -1,0 +1,24 @@
+# Development environment overrides
+
+backend:
+  replicaCount: 1
+  image:
+    tag: "dev"
+    pullPolicy: Always
+  
+  env:
+    - name: NODE_ENV
+      value: "development"
+    - name: PORT
+      value: "3000"
+    - name: DEBUG
+      value: "true"
+
+frontend:
+  replicaCount: 1
+  image:
+    tag: "dev"
+    pullPolicy: Always
+
+ingress:
+  host: myapp-dev.local

@@ -1,0 +1,13 @@
+---
+# Source: myapp/templates/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app-space
+  labels:
+    helm.sh/chart: myapp-1.0.0
+    app.kubernetes.io/name: myapp
+    app.kubernetes.io/instance: myapp-dev
+    app.kubernetes.io/version: "1.0"
+    app.kubernetes.io/managed-by: Helm
+    name: app-space

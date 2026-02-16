@@ -1,0 +1,23 @@
+---
+# Source: myapp/templates/frontend-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: app-space
+  labels:
+    helm.sh/chart: myapp-1.0.0
+    app.kubernetes.io/name: myapp
+    app.kubernetes.io/instance: myapp
+    app.kubernetes.io/version: "1.0"
+    app.kubernetes.io/managed-by: Helm
+    app: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - name: web-port
+      protocol: TCP
+      port: 5000
+      targetPort: 5000

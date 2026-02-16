@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Infrastructure Diagnostics</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f7fa;
+            color: #2d3748;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2b6cb0;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+
+        .server-info {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+            border-left: 5px solid #4299e1;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric {
+            padding: 8px 12px;
+            margin: 6px 0;
+            background: #f7fafc;
+            border-radius: 6px;
+            border-left: 3px solid #48bb78;
+        }
+
+        .metric strong {
+            color: #4a5568;
+        }
+
+        .error {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+
+        .loading {
+            opacity: 0.7;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.7;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.7;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Infrastructure Diagnostics-test123132</h1>
+        <div id="servers">
+            <div class="server-info loading">
+                <h2>Loading metrics...</h2>
+                <div class="metric">Please wait while we gather system information</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadMetrics() {
+            try {
+
+                const response = await fetch('http://localhost:3000/metrics', {
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Network response was not ok');
+
+                const data = await response.json();
+
+                document.getElementById('servers').innerHTML = `
+                    <div class="server-info">
+                        <h2>Backend Server: ${data.hostname}</h2>
+                        <div class="metric"><strong>Responding Web Server:</strong>  WEB-SERVER-1 </div>
+                        <div class="metric"><strong>Client Access Point:</strong> ${window.location.host}</div>
+                        <div class="metric"><strong>OS:</strong> ${data.platform}</div>
+                        <div class="metric"><strong>Uptime:</strong> ${data.uptime.formatted}</div>
+                        <div class="metric"><strong>Memory:</strong> ${data.memory.used} / ${data.memory.total} (${data.memory.usagePercent})</div>
+                        <div class="metric"><strong>CPU Cores:</strong> ${data.cpu.cores}</div>
+                        <div class="metric"><strong>CPU Model:</strong> ${data.cpu.model}</div>
+                        <div class="metric"><strong>Load Average:</strong> ${data.cpu.loadAverage.map(n => n.toFixed(2)).join(', ')}</div>
+                        <div class="metric"><strong>Timestamp:</strong> ${data.timestamp}</div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error("Fetch error:", error);
+                document.getElementById('servers').innerHTML =
+                    '<div class="server-info error">Error loading metrics from backend. Please check if the backend service is running and CORS is enabled.</div>';
+            }
+        }
+
+        loadMetrics();
+        setInterval(loadMetrics, 5000);
+    </script>
+</body>
+
+</html>

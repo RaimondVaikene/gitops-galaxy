@@ -1,0 +1,38 @@
+# PostgreSQL Helm Chart Values
+# Using Bitnami PostgreSQL chart
+
+global:
+  postgresql:
+    auth:
+      postgresPassword: "postgres123"
+      username: "myapp"
+      password: "myapp123"
+      database: "myapp"
+
+auth:
+  postgresPassword: "postgres123"
+  username: "myapp"
+  password: "myapp123"
+  database: "myapp"
+
+primary:
+  persistence:
+    enabled: true
+    size: 5Gi
+    storageClass: "standard"
+  
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: false  
+
+volumePermissions:
+  enabled: true

@@ -1,0 +1,16 @@
+---
+# Source: myapp/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: app-space
+  labels:
+    helm.sh/chart: myapp-1.0.0
+    app.kubernetes.io/name: myapp
+    app.kubernetes.io/instance: myapp
+    app.kubernetes.io/version: "1.0"
+    app.kubernetes.io/managed-by: Helm
+data:
+  APP_NAME: MyApp
+  LOG_LEVEL: info

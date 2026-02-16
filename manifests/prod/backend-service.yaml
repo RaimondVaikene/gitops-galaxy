@@ -1,0 +1,23 @@
+---
+# Source: myapp/templates/backend-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: app-space
+  labels:
+    helm.sh/chart: myapp-1.0.0
+    app.kubernetes.io/name: myapp
+    app.kubernetes.io/instance: myapp
+    app.kubernetes.io/version: "1.0"
+    app.kubernetes.io/managed-by: Helm
+    app: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: api-port
+      protocol: TCP
+      port: 3000
+      targetPort: 3000

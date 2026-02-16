@@ -1,0 +1,72 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: gitops-project
+  namespace: argocd
+  # Finalizer that ensures that project is not deleted until it is not referenced by any application
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # Project description
+  description: GitOps Galaxy Application Project
+  
+  # Allow manifests to deploy from any Git repos
+  sourceRepos:
+    - 'https://gitea.kood.tech/raimondvaikene/gitops-galaxy.git'
+    - 'https://github.com/bitnami/charts.git'
+    - 'https://charts.bitnami.com/bitnami'
+  
+  # Only permit applications to deploy to these namespaces in the same cluster
+  destinations:
+    - namespace: app-space
+      server: https://kubernetes.default.svc
+    - namespace: app-dev
+      server: https://kubernetes.default.svc
+    - namespace: argocd
+      server: https://kubernetes.default.svc
+  
+  # Deny all cluster-scoped resources from being created, except for Namespace
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+  
+  # Allow all namespaced-scoped resources to be created, except for ResourceQuota, LimitRange, NetworkPolicy
+  namespaceResourceBlacklist:
+    - group: ''
+      kind: ResourceQuota
+    - group: ''
+      kind: LimitRange
+    - group: ''
+      kind: NetworkPolicy
+  
+  # Enables namespace orphaned resource monitoring
+  orphanedResources:
+    warn: true
+  
+  # Sync windows restrict when applications can be synced
+  # syncWindows:
+  #   - kind: allow
+  #     schedule: '0 9 * * *'
+  #     duration: 1h
+  #     applications:
+  #       - '*-prod'
+  #     manualSync: true
+  
+  # Roles provide RBAC within the project
+  roles:
+    # A role which provides read-only access to all applications in the project
+    - name: read-only
+      description: Read-only privileges to gitops-project
+      policies:
+        - p, proj:gitops-project:read-only, applications, get, gitops-project/*, allow
+      groups:
+        - developers
+    
+    # A role which provides full access to all applications in the project
+    - name: admin
+      description: Admin privileges to gitops-project
+      policies:
+        - p, proj:gitops-project:admin, applications, *, gitops-project/*, allow
+        - p, proj:gitops-project:admin, repositories, *, gitops-project/*, allow
+      groups:
+        - admins

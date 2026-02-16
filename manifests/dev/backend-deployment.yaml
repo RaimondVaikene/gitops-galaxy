@@ -1,0 +1,75 @@
+---
+# Source: myapp/templates/backend-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: app-space
+  labels:
+    helm.sh/chart: myapp-1.0.0
+    app.kubernetes.io/name: myapp
+    app.kubernetes.io/instance: myapp-dev
+    app.kubernetes.io/version: "1.0"
+    app.kubernetes.io/managed-by: Helm
+    app: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+        app.kubernetes.io/name: myapp
+        app.kubernetes.io/instance: myapp-dev
+    spec:
+      containers:
+      - name: backend
+        image: "raimondvaikene/k8s-backend:dev"
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+          name: api-port
+        env:
+        - name: NODE_ENV
+          value: "development"
+        - name: PORT
+          value: "3000"
+        - name: DEBUG
+          value: "true"
+        - name: DATABASE_HOST
+          value: "postgresql"
+        - name: DATABASE_PORT
+          value: "5432"
+        - name: DATABASE_NAME
+          value: "myapp"
+        - name: DATABASE_USER
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: username
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: password
+        resources:
+          limits:
+            cpu: 200m
+            memory: 256Mi
+          requests:
+            cpu: 200m
+            memory: 256Mi
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5

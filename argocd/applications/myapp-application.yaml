@@ -1,0 +1,91 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: myapp-production
+  namespace: argocd
+  # Finalizer that ensures cascading deletes
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  # Annotations for ArgoCD Image Updater (configured later)
+  annotations:
+    argocd-image-updater.argoproj.io/image-list: backend=raimondvaikene/k8s-backend,frontend=raimondvaikene/k8s-frontend
+    argocd-image-updater.argoproj.io/backend.update-strategy: semver
+    argocd-image-updater.argoproj.io/frontend.update-strategy: semver
+    argocd-image-updater.argoproj.io/write-back-method: git
+spec:
+  # The project the application belongs to
+  project: gitops-project
+  
+  # Source of the application manifests
+  source:
+    # Git repository URL
+    repoURL: https://gitea.kood.tech/raimondvaikene/gitops-galaxy.git
+    # Target revision (branch/tag/commit)
+    targetRevision: main
+    # Path in the repository where manifests are located
+    path: manifests/prod
+    
+    # ALTERNATIVE: If using Helm chart directly from Git
+    # helm:
+    #   # Path to values file
+    #   valueFiles:
+    #     - values-prod.yaml
+    #   # Or override values inline
+    #   values: |
+    #     backend:
+    #       replicaCount: 3
+  
+  # Destination cluster and namespace to deploy the application
+  destination:
+    # Cluster API server URL (in-cluster)
+    server: https://kubernetes.default.svc
+    # Target namespace
+    namespace: app-space
+  
+  # Sync policy
+  syncPolicy:
+    # Automated sync configuration
+    automated:
+      # Automatically sync when Git repository changes
+      prune: true        # Delete resources that are no longer in Git
+      selfHeal: true     # Automatically correct any drift from desired state
+      allowEmpty: false  # Don't sync if repository is empty
+    
+    # Sync options
+    syncOptions:
+      # Create namespace if it doesn't exist
+      - CreateNamespace=true
+      # Respect ignore differences
+      - RespectIgnoreDifferences=true
+      # Validate resources before applying
+      - Validate=true
+      # Use server-side apply (better for large manifests)
+      - ServerSideApply=true
+      # Prune last - delete resources after new ones are healthy
+      - PruneLast=true
+    
+    # Retry configuration for failed syncs
+    retry:
+      limit: 5  # Number of retry attempts
+      backoff:
+        duration: 5s     # Initial backoff duration
+        factor: 2        # Backoff factor
+        maxDuration: 3m  # Maximum backoff duration
+  
+  # Ignore differences in certain fields (prevents sync loops)
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # Don't sync replica count (allow HPA to manage)
+    - group: ""
+      kind: Secret
+      jsonPointers:
+        - /data  # Don't sync secret data
+  
+  # Health assessment
+  # ArgoCD will consider these resources as healthy based on custom logic
+  # (Most resources have default health checks)
+  
+  # Notification configuration (if using ArgoCD notifications)
+  # Will be configured later with Slack/Email
