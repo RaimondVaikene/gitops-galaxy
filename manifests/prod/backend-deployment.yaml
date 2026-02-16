@@ -26,7 +26,7 @@ spec:
     spec:
       containers:
       - name: backend
-        image: "raimondvaikene/k8s-backend:21"
+        image: "raimondvaikene/k8s-backend:22"
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 3000
