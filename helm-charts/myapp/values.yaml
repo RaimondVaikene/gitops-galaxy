@@ -10,7 +10,7 @@ backend:
   
   image:
     repository: raimondvaikene/k8s-backend
-    tag: "broken-999"
+    tag: "40"
     pullPolicy: IfNotPresent
   
   service:
