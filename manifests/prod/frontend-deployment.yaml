@@ -26,10 +26,10 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: "raimondvaikene/k8s-frontend:39"
+        image: "raimondvaikene/k8s-frontend:latest"
         imagePullPolicy: IfNotPresent
         ports:
-        - containerPort: 5000
+        - containerPort: 80
           name: web-port
         resources:
           limits:
@@ -41,12 +41,12 @@ spec:
         livenessProbe:
           httpGet:
             path: /
-            port: 5000
+            port: 80
           initialDelaySeconds: 30
           periodSeconds: 10
         readinessProbe:
           httpGet:
             path: /
-            port: 5000
+            port: 80
           initialDelaySeconds: 10
           periodSeconds: 5
