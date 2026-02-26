@@ -74,10 +74,7 @@ spec:
   
   # Ignore differences in certain fields (prevents sync loops)
   ignoreDifferences:
-    - group: apps
-      kind: Deployment
-      jsonPointers:
-       
+        
     - group: ""
       kind: Secret
       jsonPointers:
