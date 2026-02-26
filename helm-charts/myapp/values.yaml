@@ -48,7 +48,7 @@ frontend:
   
   image:
     repository: raimondvaikene/k8s-frontend
-    tag: "latest"
+    tag: "40"
     pullPolicy: IfNotPresent
   
   service:
