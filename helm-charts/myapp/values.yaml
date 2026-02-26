@@ -6,11 +6,11 @@ global:
 # Backend configuration
 backend:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   
   image:
     repository: raimondvaikene/k8s-backend
-    tag: "40"
+    tag: "latest"
     pullPolicy: IfNotPresent
   
   service:
@@ -22,7 +22,7 @@ backend:
   resources:
     limits:
       cpu: 200m
-      memory: 512Mi
+      memory: 256Mi
     requests:
       cpu: 200m
       memory: 256Mi
