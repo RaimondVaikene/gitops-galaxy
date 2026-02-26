@@ -77,7 +77,7 @@ spec:
     - group: apps
       kind: Deployment
       jsonPointers:
-        - /spec/replicas  # Don't sync replica count (allow HPA to manage)
+       
     - group: ""
       kind: Secret
       jsonPointers:
