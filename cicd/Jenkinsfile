@@ -64,9 +64,10 @@ pipeline {
     GIT_REPO = 'https://gitea.kood.tech/raimondvaikene/gitops-galaxy.git'
     GIT_BRANCH = 'main'
     
-    VERSION = "${BUILD_NUMBER}"
-    BACKEND_IMAGE = "${DOCKER_USER}/k8s-backend:${VERSION}"
-    FRONTEND_IMAGE = "${DOCKER_USER}/k8s-frontend:${VERSION}"
+    // Semantic versioning: 1.0.BUILD_NUMBER
+    SEMVER = "1.0.${BUILD_NUMBER}"
+    BACKEND_IMAGE = "${DOCKER_USER}/k8s-backend:${SEMVER}"
+    FRONTEND_IMAGE = "${DOCKER_USER}/k8s-frontend:${SEMVER}"
   }
 
   stages {
@@ -74,7 +75,7 @@ pipeline {
     stage('Build Docker Images') {
       steps {
         container('docker') {
-          echo "🔨 Building Docker images with version ${VERSION}..."
+          echo "🔨 Building Docker images with version ${SEMVER}..."
           
           sh """
             docker build -t ${BACKEND_IMAGE} ./backend
@@ -117,8 +118,8 @@ pipeline {
             # Generate production manifests
             helm template myapp ./helm-charts/myapp \
               --namespace app-space \
-              --set backend.image.tag=${VERSION} \
-              --set frontend.image.tag=${VERSION} \
+              --set backend.image.tag=${SEMVER} \
+              --set frontend.image.tag=${SEMVER} \
               --output-dir ./manifests/prod-temp
             
             # Move generated files to correct location
@@ -130,8 +131,8 @@ pipeline {
             helm template myapp-dev ./helm-charts/myapp \
               --namespace app-dev \
               --values helm-charts/myapp/values-dev.yaml \
-              --set backend.image.tag=${VERSION} \
-              --set frontend.image.tag=${VERSION} \
+              --set backend.image.tag=${SEMVER} \
+              --set frontend.image.tag=${SEMVER} \
               --output-dir ./manifests/dev-temp
             
             mkdir -p manifests/dev
@@ -144,49 +145,50 @@ pipeline {
       }
     }
 
-   stage('Update Git Repository') {
-  steps {
-    container('git') {
-      echo "📝 Committing manifest changes to Git..."
-      
-      withCredentials([usernamePassword(
-        credentialsId: 'gitea-creds',
-        usernameVariable: 'GIT_USER',
-        passwordVariable: 'GIT_PASS'
-      )]) {
-        sh """
-          # Fix Git ownership issue
-          git config --global --add safe.directory /home/jenkins/agent/workspace/gitops-galaxy
+    stage('Update Git Repository') {
+      steps {
+        container('git') {
+          echo "📝 Committing manifest changes to Git..."
           
-          # Configure Git
-          git config --global user.email "jenkins@gitops-galaxy.local"
-          git config --global user.name "Jenkins CI"
-          
-          # Add manifests
-          git add manifests/
-          
-          # Check if there are changes
-          if git diff --staged --quiet; then
-            echo "No changes to commit"
-          else
-            # Commit changes with [skip ci]
-            git commit -m "[skip ci] build: update images to version ${VERSION}
-            
-            - Backend: ${BACKEND_IMAGE}
-            - Frontend: ${FRONTEND_IMAGE}
-            
-            Automated commit by Jenkins build #${BUILD_NUMBER}"
-            
-            # Push to Git
-            git push https://${GIT_USER}:${GIT_PASS}@gitea.kood.tech/raimondvaikene/gitops-galaxy.git HEAD:${GIT_BRANCH}
-            
-            echo "✅ Changes pushed to Git"
-          fi
-        """
+          withCredentials([usernamePassword(
+            credentialsId: 'gitea-creds',
+            usernameVariable: 'GIT_USER',
+            passwordVariable: 'GIT_PASS'
+          )]) {
+            sh """
+              # Fix Git ownership issue
+              git config --global --add safe.directory /home/jenkins/agent/workspace/gitops-galaxy
+              
+              # Configure Git
+              git config --global user.email "jenkins@gitops-galaxy.local"
+              git config --global user.name "Jenkins CI"
+              
+              # Add manifests
+              git add manifests/
+              
+              # Check if there are changes
+              if git diff --staged --quiet; then
+                echo "No changes to commit"
+              else
+                # Commit changes with [skip ci]
+                git commit -m "[skip ci] build: update images to version ${SEMVER}
+                
+                - Backend: ${BACKEND_IMAGE}
+                - Frontend: ${FRONTEND_IMAGE}
+                
+                Automated commit by Jenkins build #${BUILD_NUMBER}"
+                
+                # Push to Git
+                git push https://\${GIT_USER}:\${GIT_PASS}@gitea.kood.tech/raimondvaikene/gitops-galaxy.git HEAD:${GIT_BRANCH}
+                
+                echo "✅ Changes pushed to Git"
+              fi
+            """
+          }
+        }
       }
     }
-  }
-}
+
     stage('Trigger ArgoCD Sync') {
       steps {
         container('helm') {
@@ -238,7 +240,7 @@ pipeline {
       ✅ BUILD SUCCESSFUL
       ✅ ================================
       
-      Version: ${VERSION}
+      Version: ${SEMVER}
       Backend:  ${BACKEND_IMAGE}
       Frontend: ${FRONTEND_IMAGE}
       
