@@ -19,7 +19,10 @@ spec:
   source:
     repoURL: https://gitea.kood.tech/raimondvaikene/gitops-galaxy.git
     targetRevision: main
-    path: manifests/prod
+    path: helm-charts/myapp 
+    helm:
+      valueFiles:
+         - values.yaml
   
   destination:
     server: https://kubernetes.default.svc
