@@ -133,4 +133,4 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 app.listen(PORT, HOST, () => {
     logger.info(`🚀 Diagnostic Backend Server running on ${HOST}:${PORT}`);
-});
+});// test
