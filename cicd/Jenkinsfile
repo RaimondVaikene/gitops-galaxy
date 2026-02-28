@@ -58,10 +58,7 @@ pipeline {
       '''
     }
   }
-    triggers {
-    pollSCM('H/2 * * * *') // testing
-  }
-
+ 
   environment {
     DOCKER_USER = 'raimondvaikene'
     GIT_REPO = 'https://gitea.kood.tech/raimondvaikene/gitops-galaxy.git'
