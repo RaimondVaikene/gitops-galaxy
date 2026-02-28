@@ -16,5 +16,5 @@ helm:
     value: raimondvaikene/k8s-frontend
     forcestring: true
   - name: frontend.image.tag
-    value: 1.0.45
+    value: 1.0.46
     forcestring: true
