@@ -58,6 +58,9 @@ pipeline {
       '''
     }
   }
+    triggers {
+    pollSCM('H/5 * * * *')
+  }
 
   environment {
     DOCKER_USER = 'raimondvaikene'
