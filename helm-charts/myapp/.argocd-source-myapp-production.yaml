@@ -1,8 +1,8 @@
 helm:
   parameters:
   - name: image.name
-    value: raimondvaikene/k8s-backend
+    value: raimondvaikene/k8s-frontend
     forcestring: true
   - name: image.tag
-    value: 1.0.50
+    value: 1.0.41
     forcestring: true
