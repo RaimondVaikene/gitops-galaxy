@@ -32,6 +32,17 @@ pipeline {
               limits:
                 cpu: 200m
                 memory: 256Mi
+          - name: kubectl
+            image: bitnami/kubectl:latest
+            command: ['cat']
+            tty: true
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 200m
+                memory: 256Mi
           - name: helm
             image: alpine/helm:latest
             command: ['cat']
@@ -58,13 +69,12 @@ pipeline {
       '''
     }
   }
- 
+
   environment {
     DOCKER_USER = 'raimondvaikene'
     GIT_REPO = 'https://gitea.kood.tech/raimondvaikene/gitops-galaxy.git'
     GIT_BRANCH = 'main'
     
-    // Semantic versioning: 1.0.BUILD_NUMBER
     SEMVER = "1.0.${BUILD_NUMBER}"
     BACKEND_IMAGE = "${DOCKER_USER}/k8s-backend:${SEMVER}"
     FRONTEND_IMAGE = "${DOCKER_USER}/k8s-frontend:${SEMVER}"
@@ -115,19 +125,16 @@ pipeline {
           echo "📋 Generating Kubernetes manifests using Helm..."
           
           sh """
-            # Generate production manifests
             helm template myapp ./helm-charts/myapp \
               --namespace app-space \
               --set backend.image.tag=${SEMVER} \
               --set frontend.image.tag=${SEMVER} \
               --output-dir ./manifests/prod-temp
             
-            # Move generated files to correct location
             mkdir -p manifests/prod
             cp -r ./manifests/prod-temp/myapp/templates/* manifests/prod/
             rm -rf ./manifests/prod-temp
             
-            # Generate development manifests
             helm template myapp-dev ./helm-charts/myapp \
               --namespace app-dev \
               --values helm-charts/myapp/values-dev.yaml \
@@ -156,29 +163,23 @@ pipeline {
             passwordVariable: 'GIT_PASS'
           )]) {
             sh """
-              # Fix Git ownership issue
               git config --global --add safe.directory /home/jenkins/agent/workspace/gitops-galaxy
               
-              # Configure Git
               git config --global user.email "jenkins@gitops-galaxy.local"
               git config --global user.name "Jenkins CI"
               
-              # Add manifests
               git add manifests/
               
-              # Check if there are changes
               if git diff --staged --quiet; then
                 echo "No changes to commit"
               else
-                # Commit changes with [skip ci]
                 git commit -m "[skip ci] build: update images to version ${SEMVER}
+
+- Backend: ${BACKEND_IMAGE}
+- Frontend: ${FRONTEND_IMAGE}
+
+Automated commit by Jenkins build #${BUILD_NUMBER}"
                 
-                - Backend: ${BACKEND_IMAGE}
-                - Frontend: ${FRONTEND_IMAGE}
-                
-                Automated commit by Jenkins build #${BUILD_NUMBER}"
-                
-                # Push to Git
                 git push https://\${GIT_USER}:\${GIT_PASS}@gitea.kood.tech/raimondvaikene/gitops-galaxy.git HEAD:${GIT_BRANCH}
                 
                 echo "✅ Changes pushed to Git"
@@ -189,39 +190,45 @@ pipeline {
       }
     }
 
-    stage('Trigger ArgoCD Sync') {
+    stage('Update ArgoCD Application') {
       steps {
-        container('helm') {
-          echo "🔄 Triggering ArgoCD sync..."
+        container('kubectl') {
+          echo "🔄 Updating ArgoCD Application resource..."
           
-          script {
-            try {
-              echo "ArgoCD will auto-sync within 3 minutes"
-              echo "Or sync manually: argocd app sync myapp-production"
-            } catch (Exception e) {
-              echo "⚠️ Could not trigger ArgoCD sync automatically"
-              echo "ArgoCD will sync automatically based on its configured interval"
-            }
-          }
+          sh """
+            # Annotate Application with deployment metadata
+            kubectl annotate application myapp-production \
+              -n argocd \
+              gitops-galaxy.io/last-deployed-version="${SEMVER}" \
+              gitops-galaxy.io/last-deployed-by="Jenkins-CI" \
+              gitops-galaxy.io/last-deployed-at="\$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              gitops-galaxy.io/build-number="${BUILD_NUMBER}" \
+              --overwrite
+            
+            echo "✅ ArgoCD Application annotations updated"
+            
+            # Verify Application exists and show status
+            echo "📊 ArgoCD Application Status:"
+            kubectl get application myapp-production -n argocd -o jsonpath='Name: {.metadata.name}, Sync: {.status.sync.status}, Health: {.status.health.status}'
+            echo ""
+          """
         }
       }
     }
 
-    stage('Wait for Deployment') {
+    stage('Trigger ArgoCD Sync') {
       steps {
-        container('helm') {
-          echo "⏳ Waiting for ArgoCD to sync and deploy..."
+        container('kubectl') {
+          echo "🔄 ArgoCD will detect Git changes and sync automatically..."
           
           script {
-            sleep(time: 180, unit: 'SECONDS')  
-            
             echo """
             ✅ Pipeline complete!
             
             Next steps:
-            1. Check ArgoCD UI: https://localhost:8080
-            2. Verify sync status: argocd app get myapp-production
-            3. Check application: http://myapp.local
+            1. ArgoCD will detect Git commit and sync within 3 minutes
+            2. Check ArgoCD UI: https://localhost:8080
+            3. Verify sync status: kubectl get application myapp-production -n argocd
             
             Images deployed:
             - Backend:  ${BACKEND_IMAGE}
@@ -245,6 +252,7 @@ pipeline {
       Frontend: ${FRONTEND_IMAGE}
       
       Manifests updated in Git.
+      ArgoCD Application updated.
       ArgoCD will sync automatically.
       """
     }
