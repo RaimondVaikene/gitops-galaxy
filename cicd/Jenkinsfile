@@ -260,7 +260,7 @@ Automated commit by Jenkins build #${BUILD_NUMBER}"
     failure {
       echo """
       ❌ ================================
-      ❌ BUILD FAILED
+      ❌ BUILD FAILED 
       ❌ ================================
       
       Check logs above for errors.
