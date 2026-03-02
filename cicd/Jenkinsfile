@@ -108,7 +108,7 @@ pipeline {
             passwordVariable: 'DOCKER_PASS'
           )]) {
             sh """
-              docker login -u $DOCKER_USER -p $DOCKER_PASS
+              docker login -u \$DOCKER_USER -p \$DOCKER_PASS
               docker push ${BACKEND_IMAGE}
               docker push ${FRONTEND_IMAGE}
             """
@@ -195,44 +195,50 @@ Automated commit by Jenkins build #${BUILD_NUMBER}"
         container('kubectl') {
           echo "🔄 Updating ArgoCD Application resource..."
           
-          sh """
-            # Annotate Application with deployment metadata
-            kubectl annotate application myapp-production \
-              -n argocd \
-              gitops-galaxy.io/last-deployed-version="${SEMVER}" \
-              gitops-galaxy.io/last-deployed-by="Jenkins-CI" \
-              gitops-galaxy.io/last-deployed-at="\$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-              gitops-galaxy.io/build-number="${BUILD_NUMBER}" \
-              --overwrite
-            
-            echo "✅ ArgoCD Application annotations updated"
-            
-            # Verify Application exists and show status
-            echo "📊 ArgoCD Application Status:"
-            kubectl get application myapp-production -n argocd -o jsonpath='Name: {.metadata.name}, Sync: {.status.sync.status}, Health: {.status.health.status}'
-            echo ""
-          """
+          script {
+            try {
+              sh """
+                kubectl annotate application myapp-production \
+                  -n argocd \
+                  gitops-galaxy.io/last-deployed-version="${SEMVER}" \
+                  gitops-galaxy.io/last-deployed-by="Jenkins-CI" \
+                  gitops-galaxy.io/last-deployed-at="\$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                  gitops-galaxy.io/build-number="${BUILD_NUMBER}" \
+                  --overwrite
+                
+                echo "✅ ArgoCD Application annotations updated"
+                
+                kubectl get application myapp-production -n argocd \
+                  -o jsonpath='Application: {.metadata.name}, Sync: {.status.sync.status}, Health: {.status.health.status}'
+                echo ""
+              """
+            } catch (Exception e) {
+              echo "⚠️ Could not update ArgoCD Application annotations: ${e.message}"
+              echo "This is non-critical - continuing..."
+            }
+          }
         }
       }
     }
 
-    stage('Trigger ArgoCD Sync') {
+    stage('Deployment Summary') {
       steps {
         container('kubectl') {
-          echo "🔄 ArgoCD will detect Git changes and sync automatically..."
+          echo "📊 Deployment Summary"
           
           script {
             echo """
-            ✅ Pipeline complete!
+            ✅ Pipeline Complete!
             
-            Next steps:
-            1. ArgoCD will detect Git commit and sync within 3 minutes
-            2. Check ArgoCD UI: https://localhost:8080
-            3. Verify sync status: kubectl get application myapp-production -n argocd
-            
-            Images deployed:
+            Version: ${SEMVER}
+            Images:
             - Backend:  ${BACKEND_IMAGE}
             - Frontend: ${FRONTEND_IMAGE}
+            
+            Next Steps:
+            1. ArgoCD will detect Git changes and sync automatically
+            2. Check ArgoCD UI: https://localhost:8080
+            3. Monitor deployment: kubectl get pods -n app-space
             """
           }
         }
@@ -252,7 +258,6 @@ Automated commit by Jenkins build #${BUILD_NUMBER}"
       Frontend: ${FRONTEND_IMAGE}
       
       Manifests updated in Git.
-      ArgoCD Application updated.
       ArgoCD will sync automatically.
       """
     }
@@ -260,7 +265,7 @@ Automated commit by Jenkins build #${BUILD_NUMBER}"
     failure {
       echo """
       ❌ ================================
-      ❌ BUILD FAILED 
+      ❌ BUILD FAILED
       ❌ ================================
       
       Check logs above for errors.
