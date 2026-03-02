@@ -9,7 +9,7 @@ backend:
   
   image:
     repository: raimondvaikene/k8s-backend
-    tag: "1.0.41"  # Semantic version
+    tag: "broken99"  
     pullPolicy: IfNotPresent
   
   service:
@@ -45,7 +45,7 @@ frontend:
   
   image:
     repository: raimondvaikene/k8s-frontend
-    tag: "1.0.41"  # Semantic version
+    tag: "1.0.41"  
     pullPolicy: IfNotPresent
   
   service:
