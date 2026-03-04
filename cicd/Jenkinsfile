@@ -33,7 +33,7 @@ pipeline {
                 cpu: 200m
                 memory: 256Mi
           - name: kubectl
-            image: bitnami/kubectl:latest
+            image: alpine/k8s:1.28.13
             command: ['cat']
             tty: true
             resources:
@@ -258,6 +258,7 @@ Automated commit by Jenkins build #${BUILD_NUMBER}"
       Frontend: ${FRONTEND_IMAGE}
       
       Manifests updated in Git.
+      ArgoCD Application updated.
       ArgoCD will sync automatically.
       """
     }
