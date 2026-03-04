@@ -10,7 +10,7 @@ helm:
     value: raimondvaikene/k8s-backend
     forcestring: true
   - name: backend.image.tag
-    value: 1.0.64
+    value: 1.0.100
     forcestring: true
   - name: frontend.image.repository
     value: raimondvaikene/k8s-frontend
