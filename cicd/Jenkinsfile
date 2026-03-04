@@ -1,75 +1,75 @@
 pipeline {
   agent {
-  kubernetes {
-    yaml '''
-      apiVersion: v1
-      kind: Pod
-      spec:
-        serviceAccountName: jenkins-admin
-        containers:
-        - name: docker
-          image: docker:24-cli
-          command: ['cat']
-          tty: true
-          volumeMounts:
+    kubernetes {
+      yaml '''
+        apiVersion: v1
+        kind: Pod
+        spec:
+          serviceAccountName: jenkins-admin
+          containers:
+          - name: docker
+            image: docker:24-cli
+            command: ['cat']
+            tty: true
+            volumeMounts:
+            - name: dockersock
+              mountPath: /var/run/docker.sock
+            resources:
+              requests:
+                cpu: 500m
+                memory: 512Mi
+              limits:
+                cpu: 1000m
+                memory: 1Gi
+          - name: git
+            image: alpine/git:latest
+            command: ['cat']
+            tty: true
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 200m
+                memory: 256Mi
+          - name: kubectl
+            image: lachlanevenson/k8s-kubectl:v1.28.3
+            command: ['/bin/sh', '-c']
+            args: ['cat']
+            tty: true
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 200m
+                memory: 256Mi
+          - name: helm
+            image: alpine/helm:latest
+            command: ['cat']
+            tty: true
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 200m
+                memory: 256Mi
+          - name: jnlp
+            resources:
+              requests:
+                cpu: 200m
+                memory: 256Mi
+              limits:
+                cpu: 500m
+                memory: 512Mi
+          volumes:
           - name: dockersock
-            mountPath: /var/run/docker.sock
-          resources:
-            requests:
-              cpu: 500m
-              memory: 512Mi
-            limits:
-              cpu: 1000m
-              memory: 1Gi
-        - name: git
-          image: alpine/git:latest
-          command: ['cat']
-          tty: true
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 200m
-              memory: 256Mi
-        - name: kubectl
-          image: lachlanevenson/k8s-kubectl:v1.28.3
-          command: ['/bin/sh', '-c']
-          args: ['cat']
-          tty: true
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 200m
-              memory: 256Mi
-        - name: helm
-          image: alpine/helm:latest
-          command: ['cat']
-          tty: true
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 200m
-              memory: 256Mi
-        - name: jnlp
-          resources:
-            requests:
-              cpu: 200m
-              memory: 256Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
-        volumes:
-        - name: dockersock
-          hostPath:
-            path: /var/run/docker.sock
-    '''
+            hostPath:
+              path: /var/run/docker.sock
+      '''
+    }
   }
-}
 
   environment {
     DOCKER_USER = 'raimondvaikene'
