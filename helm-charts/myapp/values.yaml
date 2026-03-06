@@ -5,11 +5,11 @@ global:
 # Backend configuration
 backend:
   enabled: true
-  replicaCount: 1
+  replicaCount: 2
   
   image:
     repository: raimondvaikene/k8s-backend
-    tag: "broken999"  
+    tag: "uustag"  
     pullPolicy: IfNotPresent
   
   service:
